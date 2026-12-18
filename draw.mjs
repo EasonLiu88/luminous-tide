@@ -1,4 +1,4 @@
-const y=`#version 300 es
+const U=`#version 300 es
 precision highp float;
 uniform vec3 eye,focus,sun,lightX,lightY,spark;
 uniform vec4 grade;
@@ -9,13 +9,13 @@ vec3 lampSpace(vec3 p){
  vec3 q=p-focus;
  return vec3(dot(q,lightX)/10.,dot(q,lightY)/10.,-dot(q,sun)/18.);
 }
-`,k=`
+`,I=`
 layout(location=0)in vec3 pos;
 layout(location=1)in vec3 normal;
 layout(location=2)in vec4 pigment;
 vec3 turn(vec3 p){return vec3(dot(p.xz,vec2(rot.x,-rot.y)),p.y,dot(p.xz,rot.yx));}
 vec3 world(){return turn(pos*size3)+at.xyz;}
-`,G=y+k+"void main(){gl_Position=vec4(lampSpace(world()),1.);}",Y=y+"void main(){}",H=y+k+`
+`,K=U+I+"void main(){gl_Position=vec4(lampSpace(world()),1.);}",Q=U+"void main(){}",Z=U+I+`
 out vec3 N,P;
 out vec2 uv;
 out vec4 color;
@@ -26,9 +26,10 @@ void main(){
  float z=dot(q.yz,vec2(.995037,-.0995037));
  gl_Position=vec4(q.x*2.198,dot(q.yz,vec2(.0995037,.995037))*3.9076,z*1.001-.16,z);
  uv=vec2(pos.x+.5,at.w==3.?(1.-pos.z)*.615:.5-pos.z);
-}`,q=y+`
+}`,j=U+`
 uniform highp sampler2DShadow depthTex;
 uniform sampler2D art;
+uniform vec3 cell; // atlas origin and boot cutoff, in source pixels
 uniform vec2 pixel;
 uniform float delta;
 in vec3 N,P;in vec2 uv;in vec4 color;
@@ -40,7 +41,23 @@ void main(){
  vec2 screen=gl_FragCoord.xy*pixel;screen.y=1.-screen.y;
  vec3 col=color.rgb,dir=normalize(P-eye);
  float dusk=grade.x,forest=grade.y,t=grade.z;
- if(at.w>.5){
+ float opacity=1.;
+ if(at.w>3.5){
+    vec2 source=uv;
+    if(at.w==4.){
+       // The atlas has a padded right and bottom edge. Keep the 443 px stride.
+       source=(cell.xy+443.*uv)/vec2(textureSize(art,0));
+    }
+    vec4 ink=texture(art,source);
+    if((at.w==4.&&uv.y*443.>cell.z)||ink.a<.12)discard;
+    // The colour layer is premultiplied through mip generation to avoid dark
+    // outlines. Shade the illustration itself, then blend in display space.
+    opacity=smoothstep(.12,.92,ink.a);
+    col=pow(clamp(ink.rgb/ink.a,0.,1.),vec3(2.2));
+    float lamp=1.-smoothstep(.14,1.35,length(spark-P));
+    col*=mix(vec3(1.16,1.12,1.08),vec3(1.32,.91,.82),dusk)*(1.-forest*.14);
+    col+=lamp*vec3(1.,.6,.19)*(.04+.32*col);
+ }else if(at.w>.5){
     vec4 layer=texture(art,uv);
     if(layer.a<.39)discard;
     col=pow(layer.rgb,vec3(2.2));
@@ -84,5 +101,5 @@ void main(){
  col+=vec3(1,.79,.32)*smoothstep(.51,1.,r)*(.85*(1.-smoothstep(.006,.014,w))+.19*exp(-w*29.));
  vec2 o=screen-.5;col*=1.-.38*dot(o,o);
  col=col*(1.+col*.275)/(1.+col*.60);
- frag=vec4(pow(clamp(mix(col,vec3(.98,.92,.72),grade.w),0.,1.),vec3(1./2.2)),1);
-}`;function N(t,n,e){let h=Math.hypot(t,n,e);return[t/h,n/h,e/h]}const B=t=>(t=Math.max(0,Math.min(1,t)),t*t*(3-2*t)),I=t=>new URL(t,import.meta.url);async function V(){const t=await fetch(I("parts.bin"));if(!t.ok)throw Error("無法載入場景");const n=await t.arrayBuffer();return new Uint8Array(n)[0]!==31?n:new Response(new Blob([n]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()}async function W(t){const n=new Image;return n.src=I(t+".webp"),await n.decode(),n}async function K(t){const n=matchMedia("(pointer:coarse)").matches,e=t.getContext("webgl2",{alpha:!1,antialias:!n,depth:!0,stencil:!1,preserveDrawingBuffer:!1});if(!e)throw Error("需要 WebGL 2");const h=Promise.all([V(),...["sky","windmill","grove"].map(W)]);function D(i,f){const o=e.createProgram();for(const[s,a]of[[e.VERTEX_SHADER,i],[e.FRAGMENT_SHADER,f]]){const r=e.createShader(s);if(e.shaderSource(r,a),e.compileShader(r),!e.getShaderParameter(r,e.COMPILE_STATUS))throw Error(e.getShaderInfoLog(r));e.attachShader(o,r),e.deleteShader(r)}if(e.linkProgram(o),!e.getProgramParameter(o,e.LINK_STATUS))throw Error(e.getProgramInfoLog(o));const c={program:o};for(const s of"eye focus sun lightX lightY spark grade at size3 rot depthTex art pixel delta".split(" "))c[s]=e.getUniformLocation(o,s);return c}const M=D(G,Y),v=D(H,q),F=new Map;function X(i,f,o,c=0,s=null){const a=e.createVertexArray();e.bindVertexArray(a);for(const[r,U]of[[e.ARRAY_BUFFER,f],[e.ELEMENT_ARRAY_BUFFER,o]])e.bindBuffer(r,e.createBuffer()),e.bufferData(r,U,e.STATIC_DRAW);for(let r=0;r<3;++r)e.enableVertexAttribArray(r),e.vertexAttribPointer(r,r===2?4:3,r===2?e.UNSIGNED_BYTE:e.FLOAT,r===2,28,12*r);F.set(i,{vao:a,card:c,texture:s,count:o.length})}const[w,...L]=await h,A=new DataView(w);let u=8;const O=new TextDecoder;for(let i=0;i<A.getUint32(4,!0);i++){const f=O.decode(new Uint8Array(w,u,24)).split("\0")[0],o=A.getUint32(u+24,!0),c=A.getUint32(u+28,!0);u+=32,X(f,new Uint8Array(w,u,28*o),new Uint32Array(w,u+28*o,c)),u+=28*o+4*c}for(const[i,f]of L.entries()){const o=e.createTexture();e.bindTexture(e.TEXTURE_2D,o),e.texParameteri(e.TEXTURE_2D,e.TEXTURE_WRAP_S,e.CLAMP_TO_EDGE),e.texParameteri(e.TEXTURE_2D,e.TEXTURE_WRAP_T,e.CLAMP_TO_EDGE),e.texParameteri(e.TEXTURE_2D,e.TEXTURE_MIN_FILTER,e.LINEAR_MIPMAP_LINEAR),e.texImage2D(e.TEXTURE_2D,0,e.RGBA,e.RGBA,e.UNSIGNED_BYTE,f),e.generateMipmap(e.TEXTURE_2D);const c=i===2?0:-.5,s=[[-.5,c],[.5,c],[.5,c+1],[-.5,c+1]].flatMap(([a,r])=>[a,0,r,0,-1,0,0]);X(["sky","windmill","grove"][i],new Float32Array(s),new Uint32Array([0,1,2,0,2,3]),i+1,o)}const p=n?1024:2048,P=e.createTexture();e.bindTexture(e.TEXTURE_2D,P),e.texStorage2D(e.TEXTURE_2D,1,e.DEPTH_COMPONENT24,p,p);for(const i of[e.TEXTURE_MIN_FILTER,e.TEXTURE_MAG_FILTER])e.texParameteri(e.TEXTURE_2D,i,e.LINEAR);for(const i of[e.TEXTURE_WRAP_S,e.TEXTURE_WRAP_T])e.texParameteri(e.TEXTURE_2D,i,e.CLAMP_TO_EDGE);e.texParameteri(e.TEXTURE_2D,e.TEXTURE_COMPARE_MODE,e.COMPARE_REF_TO_TEXTURE),e.texParameteri(e.TEXTURE_2D,e.TEXTURE_COMPARE_FUNC,e.LEQUAL);const b=e.createFramebuffer();if(e.bindFramebuffer(e.FRAMEBUFFER,b),e.framebufferTexture2D(e.FRAMEBUFFER,e.DEPTH_ATTACHMENT,e.TEXTURE_2D,P,0),e.drawBuffers([e.NONE]),e.readBuffer(e.NONE),e.checkFramebufferStatus(e.FRAMEBUFFER)!==e.FRAMEBUFFER_COMPLETE)throw Error("無法啟用陰影");e.enable(e.DEPTH_TEST),e.clearColor(.76,.85,.87,1),e.useProgram(v.program),e.uniform1i(v.art,0),e.uniform1i(v.depthTex,1),e.uniform1f(v.delta,.74/p);let x=n?1152:1920,z=0,g=0,_=0;return function(f){const o=performance.now(),c=o-z;z=o,c>38&&c<140?g++:g=Math.max(0,g-1),c<21?_++:_=0,g>24&&(x=Math.max(736,x-192),g=0),_>200&&(x=Math.min(n?1152:1920,x+192),_=0);const s=Math.ceil(Math.min(x,Math.min(innerWidth,innerHeight*16/9)*devicePixelRatio)/16);(t.width!==s*16||t.height!==s*9)&&(t.width=s*16,t.height=s*9);const a=f.state,r=a.cam*.01+6.4,U=1.5+a.up*.01,S=14/a.zoom,d=N(-.68,-.48,.96-.55*a.dusk),R=N(-d[1],d[0],0),C=[-d[2]*R[1],d[2]*R[0],d[0]*R[1]-d[1]*R[0]];for(const l of[M,v]){const E=l===M;e.useProgram(l.program),e.bindFramebuffer(e.FRAMEBUFFER,E?b:null),e.viewport(0,0,E?p:t.width,E?p:t.height),e.clear(E?e.DEPTH_BUFFER_BIT:e.DEPTH_BUFFER_BIT|e.COLOR_BUFFER_BIT),e.uniform3f(l.focus,r,0,U),e.uniform3fv(l.sun,d),e.uniform3fv(l.lightX,R),e.uniform3fv(l.lightY,C),E||(e.uniform3f(l.eye,r,-S,U+.1*S),e.uniform2f(l.pixel,1/t.width,1/t.height),e.uniform3f(l.spark,a.companionX*.01,-.24,5.1-a.companionY*.01),e.uniform4f(l.grade,a.dusk,B((a.cam-2300)/920)*B((5130-a.cam)/700),a.t,a.fade),e.activeTexture(e.TEXTURE1),e.bindTexture(e.TEXTURE_2D,P),e.activeTexture(e.TEXTURE0));for(const m of f.parts){const T=F.get(m.part);E&&T.card||(T.texture&&e.bindTexture(e.TEXTURE_2D,T.texture),e.uniform4f(l.at,m.x,m.y,m.z,T.card),e.uniform3f(l.size3,m.scaleX,m.scaleY,m.scaleZ),e.uniform2f(l.rot,Math.cos(m.angle),Math.sin(m.angle)),e.bindVertexArray(T.vao),e.drawElements(e.TRIANGLES,T.count,e.UNSIGNED_INT,0))}}}}export{K as createRenderer};
+ frag=vec4(pow(clamp(mix(col,vec3(.98,.92,.72),grade.w),0.,1.),vec3(1./2.2)),opacity);
+}`;function C(t,c,e){let m=Math.hypot(t,c,e);return[t/m,c/m,e/m]}const O=t=>(t=Math.max(0,Math.min(1,t)),t*t*(3-2*t)),G=t=>new URL(t,import.meta.url);async function J(){const t=await fetch(G("parts.bin"));if(!t.ok)throw Error("無法載入場景");const c=await t.arrayBuffer();return new Uint8Array(c)[0]!==31?c:new Response(new Blob([c]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()}async function H(t){const c=new Image;return c.src=G(t+".webp"),await c.decode(),c}const $=new Set(["Child","Cloak","Tail0","Tail1","Tail2","Tail3",...["Near","Far"].flatMap(t=>["UpperLeg","LowerLeg","Foot","Arm","Forearm"].map(c=>c+t))]),ee=[433,421,433,433,412,434,424,375];async function te(t){const c=matchMedia("(pointer:coarse)").matches,e=t.getContext("webgl2",{alpha:!1,antialias:!c,depth:!0,stencil:!1,preserveDrawingBuffer:!1});if(!e)throw Error("需要 WebGL 2");const m=["sky","windmill","grove"];new URLSearchParams(location.search).get("model")!=="3d"&&m.push("walker","reach");const Y=Promise.all([J(),...m.map((r,l)=>l<3?H(r):H(r).catch(()=>null))]);function b(r,l){const a=e.createProgram();for(const[f,i]of[[e.VERTEX_SHADER,r],[e.FRAGMENT_SHADER,l]]){const o=e.createShader(f);if(e.shaderSource(o,i),e.compileShader(o),!e.getShaderParameter(o,e.COMPILE_STATUS))throw Error(e.getShaderInfoLog(o));e.attachShader(a,o),e.deleteShader(o)}if(e.linkProgram(a),!e.getProgramParameter(a,e.LINK_STATUS))throw Error(e.getProgramInfoLog(a));const n={program:a};for(const f of"eye focus sun lightX lightY spark grade at size3 rot depthTex art cell pixel delta".split(" "))n[f]=e.getUniformLocation(a,f);return n}const k=b(K,Q),T=b(Z,j),y=new Map;function S(r,l,a,n=0,f=null){const i=e.createVertexArray();e.bindVertexArray(i);for(const[o,P]of[[e.ARRAY_BUFFER,l],[e.ELEMENT_ARRAY_BUFFER,a]])e.bindBuffer(o,e.createBuffer()),e.bufferData(o,P,e.STATIC_DRAW);for(let o=0;o<3;++o)e.enableVertexAttribArray(o),e.vertexAttribPointer(o,o===2?4:3,o===2?e.UNSIGNED_BYTE:e.FLOAT,o===2,28,12*o);y.set(r,{vao:i,card:n,texture:f,count:a.length})}const[R,...W]=await Y,M=new DataView(R);let h=8;const q=new TextDecoder;for(let r=0;r<M.getUint32(4,!0);r++){const l=q.decode(new Uint8Array(R,h,24)).split("\0")[0],a=M.getUint32(h+24,!0),n=M.getUint32(h+28,!0);h+=32,S(l,new Uint8Array(R,h,28*a),new Uint32Array(R,h+28*a,n)),h+=28*a+4*n}for(const[r,l]of W.entries()){if(!l)continue;const a=e.createTexture();e.bindTexture(e.TEXTURE_2D,a),e.texParameteri(e.TEXTURE_2D,e.TEXTURE_WRAP_S,e.CLAMP_TO_EDGE),e.texParameteri(e.TEXTURE_2D,e.TEXTURE_WRAP_T,e.CLAMP_TO_EDGE),e.texParameteri(e.TEXTURE_2D,e.TEXTURE_MIN_FILTER,e.LINEAR_MIPMAP_LINEAR),r>=3&&e.pixelStorei(e.UNPACK_PREMULTIPLY_ALPHA_WEBGL,!0),m[r]==="walker"&&e.texParameteri(e.TEXTURE_2D,e.TEXTURE_MAX_LEVEL,3),e.texImage2D(e.TEXTURE_2D,0,e.RGBA,e.RGBA,e.UNSIGNED_BYTE,l),e.generateMipmap(e.TEXTURE_2D),r>=3&&e.pixelStorei(e.UNPACK_PREMULTIPLY_ALPHA_WEBGL,!1);const n=r===2?0:-.5,f=[[-.5,n],[.5,n],[.5,n+1],[-.5,n+1]].flatMap(([i,o])=>[i,0,o,0,-1,0,0]);S(m[r],new Float32Array(f),new Uint32Array([0,1,2,0,2,3]),r+1,a)}const v=c?1024:2048,D=e.createTexture();e.bindTexture(e.TEXTURE_2D,D),e.texStorage2D(e.TEXTURE_2D,1,e.DEPTH_COMPONENT24,v,v);for(const r of[e.TEXTURE_MIN_FILTER,e.TEXTURE_MAG_FILTER])e.texParameteri(e.TEXTURE_2D,r,e.LINEAR);for(const r of[e.TEXTURE_WRAP_S,e.TEXTURE_WRAP_T])e.texParameteri(e.TEXTURE_2D,r,e.CLAMP_TO_EDGE);e.texParameteri(e.TEXTURE_2D,e.TEXTURE_COMPARE_MODE,e.COMPARE_REF_TO_TEXTURE),e.texParameteri(e.TEXTURE_2D,e.TEXTURE_COMPARE_FUNC,e.LEQUAL);const N=e.createFramebuffer();if(e.bindFramebuffer(e.FRAMEBUFFER,N),e.framebufferTexture2D(e.FRAMEBUFFER,e.DEPTH_ATTACHMENT,e.TEXTURE_2D,D,0),e.drawBuffers([e.NONE]),e.readBuffer(e.NONE),e.checkFramebufferStatus(e.FRAMEBUFFER)!==e.FRAMEBUFFER_COMPLETE)throw Error("無法啟用陰影");e.enable(e.DEPTH_TEST),e.clearColor(.76,.85,.87,1),e.useProgram(T.program),e.uniform1i(T.art,0),e.uniform1i(T.depthTex,1),e.uniform1f(T.delta,.74/v);let x=c?1152:1920,X=0,g=0,w=0;return function(l){const a=performance.now(),n=a-X;X=a,n>38&&n<140?g++:g=Math.max(0,g-1),n<21?w++:w=0,g>24&&(x=Math.max(736,x-192),g=0),w>200&&(x=Math.min(c?1152:1920,x+192),w=0);const f=Math.ceil(Math.min(x,Math.min(innerWidth,innerHeight*16/9)*devicePixelRatio)/16);(t.width!==f*16||t.height!==f*9)&&(t.width=f*16,t.height=f*9);const i=l.state,o=i.cam*.01+6.4,P=1.5+i.up*.01,z=14/i.zoom,E=C(-.68,-.48,.96-.55*i.dusk),_=C(-E[1],E[0],0),V=[-E[2]*_[1],E[2]*_[0],E[0]*_[1]-E[1]*_[0]],B=l.parts[l.parts.length-1],A=B?.slot.startsWith("Ink")?B:null,F=A&&y.has(A.part);for(const s of[k,T]){const d=s===k;e.useProgram(s.program),e.bindFramebuffer(e.FRAMEBUFFER,d?N:null),e.viewport(0,0,d?v:t.width,d?v:t.height),e.clear(d?e.DEPTH_BUFFER_BIT:e.DEPTH_BUFFER_BIT|e.COLOR_BUFFER_BIT),e.uniform3f(s.focus,o,0,P),e.uniform3fv(s.sun,E),e.uniform3fv(s.lightX,_),e.uniform3fv(s.lightY,V),d||(e.uniform3f(s.eye,o,-z,P+.1*z),e.uniform2f(s.pixel,1/t.width,1/t.height),e.uniform3f(s.spark,i.companionX*.01,-.24,5.1-i.companionY*.01),e.uniform4f(s.grade,i.dusk,O((i.cam-2300)/920)*O((5130-i.cam)/700),i.t,i.fade),e.activeTexture(e.TEXTURE1),e.bindTexture(e.TEXTURE_2D,D),e.activeTexture(e.TEXTURE0));for(const u of l.parts){if(u===A&&!F||!d&&F&&$.has(u.slot))continue;const p=y.get(u.part);if(!(d&&p.card)){if(u===A){if(p.card===4){const L=Number(u.slot[3]);e.uniform3f(s.cell,443*(L%4),443*(L>>2),ee[L])}e.enable(e.BLEND),e.blendFunc(e.SRC_ALPHA,e.ONE_MINUS_SRC_ALPHA),e.depthMask(!1)}p.texture&&e.bindTexture(e.TEXTURE_2D,p.texture),e.uniform4f(s.at,u.x,u.y,u.z,p.card),e.uniform3f(s.size3,u.scaleX,u.scaleY,u.scaleZ),e.uniform2f(s.rot,Math.cos(u.angle),Math.sin(u.angle)),e.bindVertexArray(p.vao),e.drawElements(e.TRIANGLES,p.count,e.UNSIGNED_INT,0)}}!d&&F&&(e.depthMask(!0),e.disable(e.BLEND))}}}export{te as createRenderer};
