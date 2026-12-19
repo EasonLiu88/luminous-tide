@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#102f34">
-  <title>雲海拾光｜Luminous Tide・第一章試玩</title>
-  <meta name="description" content="跟著光精靈穿越雲海與浮島，喚醒沉睡的機械守護者。橫放手機或用電腦試玩第一章。">
+  <title>雲海拾光｜Luminous Tide</title>
+  <meta name="description" content="跟著光精靈穿越雲海與浮島。從「風醒時」啟程，讓旅程手札慢慢記下你的足跡。支援電腦和橫向手機遊玩。">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="雲海拾光｜Luminous Tide・第一章試玩">
-  <meta property="og:description" content="跟著光精靈穿越雲海與浮島，喚醒沉睡的機械守護者。橫放手機或用電腦試玩第一章。">
+  <meta property="og:title" content="雲海拾光｜Luminous Tide">
+  <meta property="og:description" content="跟著光精靈穿越雲海與浮島。從「風醒時」啟程，讓旅程手札慢慢記下你的足跡。支援電腦和橫向手機遊玩。">
   <meta property="og:url" content="https://easonliu88.github.io/luminous-tide/">
   <meta property="og:image" content="https://easonliu88.github.io/luminous-tide/share.jpg">
   <meta property="og:image:width" content="1200">
@@ -17,8 +17,8 @@
   <meta property="og:locale" content="zh_TW">
   <link rel="icon" href="./mark.svg" type="image/svg+xml">
   <link rel="preload" href="./cover.webp" as="image">
-  <link rel="stylesheet" href="./ui.css">
-</head>
+  <link rel="stylesheet" href="./ui.css?v=70b3022362b6">
+<script>window.tideFiles={"parts.bin":"./parts.bin?v=2fa9b3ceff77","tide.wasm":"./tide.wasm?v=31cdd37bf071","sky.webp":"./sky.webp?v=f8cd89372537","windmill.webp":"./windmill.webp?v=367fc25f1671","grove.webp":"./grove.webp?v=0b9614660c22","walker.webp":"./walker.webp?v=16cc6bf8c90a","reach.webp":"./reach.webp?v=44762977a04a","steps-a.webp":"./steps-a.webp?v=e529e26b8f7e","steps-b.webp":"./steps-b.webp?v=dced695a6c40","leap.webp":"./leap.webp?v=ecf76175ec5c","garden.webp":"./garden.webp?v=8385345fa224","trellis.webp":"./trellis.webp?v=1800bace1795","flowers.webp":"./flowers.webp?v=5c6d41dbcbfd","postsky.webp":"./postsky.webp?v=fd654c180db7","postkit.webp":"./postkit.webp?v=b47fd9a6cd83","posttown.webp":"./posttown.webp?v=450074240046","postdetail.webp":"./postdetail.webp?v=0ce70f57a7be","lakesky.webp":"./lakesky.webp?v=e4c578914366","lakekit.webp":"./lakekit.webp?v=8ed2a5fe6d7e","lakearch.webp":"./lakearch.webp?v=349abe2b4db1","laketrain.webp":"./laketrain.webp?v=a5014f5c885e","expressSky.webp":"./expressSky.webp?v=abb48576814b","orbitsSky.webp":"./orbitsSky.webp?v=49e04bbb7d4f","orbitsKit.webp":"./orbitsKit.webp?v=915a41f9cb85","ridgeSky.webp":"./ridgeSky.webp?v=ebd14cd8917b","ridgeKit.webp":"./ridgeKit.webp?v=e087d8d69411","dawnSky.webp":"./dawnSky.webp?v=62a2d86a7961","dawnKeeper.webp":"./dawnKeeper.webp?v=a84c7f067ced","afterglow.webp":"./afterglow.webp?v=b246f3c0678e","reunion.webp":"./reunion.webp?v=e66c6c0de093"}</script></head>
 <body>
   <main id="tide" data-screen="title" aria-label="雲海拾光">
     <svg width="0" height="0" aria-hidden="true" style="position:absolute">
@@ -43,14 +43,49 @@
         <h1><img src="./logo.webp" alt="雲海拾光 Luminous Tide"></h1>
         <p class="chapter">第一章<span></span>風醒時</p>
         <button class="action" id="start">啟程</button>
+        <div id="welcome" hidden>
+          <div id="current"><span id="part"></span><svg aria-hidden="true"><use href="#star"/></svg><span id="place"></span></div>
+          <button id="depart" class="action">啟程</button>
+          <button id="archive" hidden>
+            <svg viewBox="0 0 32 30" aria-hidden="true"><path d="M16 8Q9 3 2 5v19q7-2 14 2 7-4 14-2V5q-7-2-14 3v18M6 11l6 1m-6 4 6 1m8-5 6-1m-6 6 6-1"/></svg>
+            旅程手札
+          </button>
+        </div>
+        <section id="history" hidden aria-label="旅程手札">
+          <header><h2>旅程手札</h2><span id="totalBest"></span></header>
+          <div id="itinerary"></div>
+          <footer>
+            <button id="returnTitle">‹ 返回</button>
+            <button id="keepsake" hidden>全島合照</button>
+            <div id="pages" hidden>
+              <button id="earlier" aria-label="前一頁">‹</button>
+              <span id="leafNumber"></span>
+              <button id="later" aria-label="後一頁">›</button>
+            </div>
+          </footer>
+        </section>
         <p id="loading" role="status"><a href="./trailer.mp4">觀看遊戲影片</a></p>
         <noscript>請啟用 JavaScript 後再開始遊戲。</noscript>
       </div>
     </section>
+    <div id="arrival" hidden aria-hidden="true">
+      <div></div><strong></strong>
+      <p></p>
+      <small id="previous"></small>
+    </div>
     <div id="stats" hidden>
       <svg aria-hidden="true"><use href="#star"/></svg>
       <span id="stars">0</span><span class="total">/ 8</span>
+      <svg id="mail" viewBox="0 0 32 24" role="img" aria-label="攜帶星印信" hidden>
+        <rect x="1" y="2" width="30" height="20" rx="2" fill="#fff2ca"/>
+        <path d="M2 4 16 15 30 4" stroke="#b57931" stroke-width="2" fill="none"/>
+        <circle cx="16" cy="14" r="4" fill="#b53d1d"/>
+      </svg>
       <span id="rings" role="img" aria-label="已點亮 0 座星環"><i></i><i></i><i></i></span>
+    </div>
+    <div id="bells" hidden role="img">
+      <span>岸燈</span><i></i><i></i><i></i><i></i>
+      <span>倒影</span><i></i><i></i><i></i><i></i>
     </div>
     <div id="guide" role="status"></div>
     <div id="touch" hidden>
@@ -68,12 +103,21 @@
         <div class="chapter">第一章<span></span>風醒時</div>
         <h2 id="heading"></h2>
         <p id="details"></p>
+        <p id="progress" hidden></p>
       </div>
       <div id="actions">
         <button class="action" id="resume">繼續旅程</button>
+        <button class="link" id="hintToggle" aria-pressed="true" title="顯示或隱藏提示 (H)" hidden>提示開啟</button>
         <button class="link" id="restart">重新啟程</button>
+        <button class="link" id="album" hidden>全島合照</button>
+        <button class="link" id="backToBook" hidden>旅程手札</button>
+        <button class="link" id="home" hidden>回到主選單</button>
         <button class="link" id="feedbackButton">試玩回饋</button>
       </div>
+    </section>
+    <section id="photo" role="dialog" aria-modal="true" aria-label="六十四顆星的紀念合照" hidden>
+      <img alt="風車村的大家在守望者掌心前合影">
+      <button id="closePhoto">返回</button>
     </section>
     <div id="tools">
       <button id="mute" aria-label="靜音" title="靜音 (M)" aria-pressed="false">
@@ -116,7 +160,7 @@
       document.getElementById('copy').onclick=function(){var f=document.getElementById('url'); f.hidden=false; f.value=location.href; f.select()};
     },18000);
   </script>
-  <script type="module" src="./feedback.mjs"></script>
-  <script type="module" src="./player.mjs?v=ink1"></script>
+  <script type="module" src="./feedback.mjs?v=70b3022362b6"></script>
+  <script type="module" src="./player.mjs?v=70b3022362b6"></script>
 </body>
 </html>
